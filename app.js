@@ -27,3 +27,11 @@ function editProduct(p=null){const f=$('#productForm');f.reset();f.elements.id.v
 $('#adminProducts').addEventListener('click',async e=>{const ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');try{if(ed){const list=await api('/api/admin/products');editProduct(list.find(p=>p.id===Number(ed.dataset.edit)));}if(del&&confirm('Supprimer définitivement cet article ?')){await api('/api/admin/products/'+del.dataset.delete,{method:'DELETE'});renderAdmin(await api('/api/admin/products'));}}catch(err){alert(err.message);}});
 $('#productForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,id=f.elements.id.value;const fd=new FormData();['name','category','price','stock','description'].forEach(k=>fd.append(k,f.elements[k].value));fd.append('active',f.elements.active.checked?'1':'0');if(f.elements.image.files[0])fd.append('image',f.elements.image.files[0]);try{await api(id?'/api/admin/products/'+id:'/api/admin/products',{method:id?'PUT':'POST',body:fd});f.classList.add('hidden');renderAdmin(await api('/api/admin/products'));}catch(err){$('#productError').textContent=err.message;}});
 $('#year').textContent=new Date().getFullYear();(async()=>{try{state.config=await api('/api/config');}catch{}await loadProducts();renderCart();})();
+
+let installEvent=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;});
+window.addEventListener('appinstalled',()=>$('#installApp').classList.add('hidden'));
+if(matchMedia('(display-mode: standalone)').matches)$('#installApp').classList.add('hidden');
+$('#installApp').onclick=async()=>{if(installEvent){installEvent.prompt();await installEvent.userChoice;installEvent=null;return;}
+alert(/iphone|ipad|ipod/i.test(navigator.userAgent)?'Sur iPhone : ouvrez le site dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».':'Ouvrez le menu du navigateur (⋮), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».');};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
